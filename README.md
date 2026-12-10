@@ -52,3 +52,22 @@ After changing `src/db/schema.ts`, run `pnpm db:generate` to create a new migrat
 ## Scripts
 
 `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm lint`, `pnpm typecheck`, `pnpm db:generate`, `pnpm db:migrate`
+
+## Public site
+
+`/`, `/features`, `/how-it-works`, `/roles` and `/contact` are open without sign-in. Contact
+requests are stored in the `contact_requests` table.
+
+## Roles and demo accounts
+
+| Role | Can do |
+| --- | --- |
+| Administrator | Everything |
+| Project Director | Projects, issues, send and review updates (no task editing) |
+| Project Manager | Everything in a project |
+| Site Engineer | Send field updates, log and edit issues |
+| Executive Viewer | Read only |
+
+The sign-in page shows one-click demo accounts for each role (`*@demo.praxia.app`). They are on
+by default outside production; set `DEMO_ACCOUNTS=false` to hide them, or `DEMO_ACCOUNTS=true`
+to show them in production. Set `DEMO_PASSWORD` to also allow password sign-in for them.

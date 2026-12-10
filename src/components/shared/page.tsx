@@ -2,12 +2,21 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { CountUp } from "./count-up";
+
+/** Whole numbers, and whole numbers with a %, count up; anything else shows as is. */
+function animated(value: ReactNode): ReactNode {
+  if (typeof value === "number") return <CountUp value={value} />;
+  const m = typeof value === "string" ? value.match(/^(\d+)(%?)$/) : null;
+  return m ? <CountUp value={Number(m[1])} suffix={m[2]} /> : value;
+}
+
 /** Page frame: Kashi ground, 80rem column, title row with actions at the end. */
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <main
       className={cn(
-        "mx-auto flex flex-col gap-6 px-4 py-6 inline-full max-inline-page md:px-6 md:py-8",
+        "mx-auto flex flex-col gap-6 px-4 py-6 inline-full max-inline-page animate-page-in md:px-6 md:py-8",
         className,
       )}
     >
@@ -86,7 +95,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-12 text-center shadow-card">
       {icon ? (
-        <span className="flex items-center justify-center rounded-full bg-brand-tint text-brand block-12 inline-12 [&_svg]:block-6 [&_svg]:inline-6">
+        <span className="flex items-center justify-center rounded-full bg-brand-tint text-brand block-12 inline-12 animate-float [&_svg]:block-6 [&_svg]:inline-6">
           {icon}
         </span>
       ) : null}
@@ -122,7 +131,7 @@ export function Stat({
       style={{ "--stagger": stagger } as React.CSSProperties}
     >
       <span className="text-sm font-medium text-ink-muted">{label}</span>
-      <span className={cn("font-condensed text-4xl font-bold tabular", toneClass)}>{value}</span>
+      <span className={cn("font-condensed text-4xl font-bold tabular", toneClass)}>{animated(value)}</span>
       {hint ? <span className="text-xs text-ink-muted">{hint}</span> : null}
     </div>
   );
@@ -158,5 +167,19 @@ export function ProgressBar({
       </div>
       <span className="shrink-0 text-end text-xs font-semibold tabular inline-9">{pct}%</span>
     </div>
+  );
+}
+
+/** Label and value pairs for read-only views. */
+export function DetailList({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+      {items.map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-0.5">
+          <dt className="text-ink-muted">{label}</dt>
+          <dd className="font-medium break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 
+/** Public site pages, open to everyone. */
+const PUBLIC = new Set(["/", "/features", "/how-it-works", "/roles", "/contact"]);
+
 /** Optimistic gate: no valid session cookie, no app pages. Pages check again on the server. */
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
@@ -16,6 +19,7 @@ export async function proxy(request: NextRequest) {
     }
   }
   const { pathname } = request.nextUrl;
+  if (PUBLIC.has(pathname)) return NextResponse.next();
   if (pathname === "/login") {
     return valid ? NextResponse.redirect(new URL("/dashboard", request.url)) : NextResponse.next();
   }
@@ -24,10 +28,9 @@ export async function proxy(request: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
     const url = new URL("/login", request.url);
-    if (pathname !== "/") url.searchParams.set("next", pathname);
+    url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  if (pathname === "/") return NextResponse.redirect(new URL("/dashboard", request.url));
   return NextResponse.next();
 }
 

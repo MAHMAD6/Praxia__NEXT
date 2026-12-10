@@ -53,7 +53,7 @@ export function AppShell({
   openIssues,
   children,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; roleLabel: string };
   pendingReviews: number;
   openIssues: number;
   children: ReactNode;
@@ -148,7 +148,7 @@ export function AppShell({
       </span>
       <span className="flex flex-1 flex-col min-inline-0">
         <span className="truncate text-sm font-semibold text-ink">{user.name}</span>
-        <span className="truncate text-xs text-ink-muted">{user.email}</span>
+        <span className="truncate text-xs text-ink-muted">{user.roleLabel}</span>
       </span>
       <form action={logout}>
         <button

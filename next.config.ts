@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // PGlite ships a WASM build of Postgres; keep it (and the AWS SDK) out of the server bundle.
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   experimental: {
+    // forbidden() renders src/app/forbidden.tsx for roles without access.
+    authInterrupts: true,
     serverActions: {
       // Field reports may be PDF or image uploads up to 10 MB.
       bodySizeLimit: "12mb",

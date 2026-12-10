@@ -23,14 +23,17 @@ const SOURCE = {
 export function UpdateCard({
   update,
   showProject = false,
+  canReview = false,
 }: {
   update: UpdateWithSuggestions;
   showProject?: boolean;
+  /** Show approve and reject controls (Project Manager, Director, Administrator). */
+  canReview?: boolean;
 }) {
   const source = SOURCE[update.source];
   const SourceIcon = source.icon;
   return (
-    <article className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card md:p-5">
+    <article className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card dash-in md:p-5">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           {showProject ? (
@@ -155,7 +158,7 @@ export function UpdateCard({
                   {s.evidence ? (
                     <p className="text-sm text-ink-muted italic">“{s.evidence}”</p>
                   ) : null}
-                  {s.decision === "pending" ? (
+                  {s.decision === "pending" && !canReview ? null : s.decision === "pending" ? (
                     s.task ? (
                       <form action={decideSuggestion} className="flex flex-wrap items-end gap-2">
                         <input type="hidden" name="id" value={s.id} />

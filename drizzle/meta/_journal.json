@@ -8,6 +8,20 @@
       "when": 1796884401522,
       "tag": "0000_mature_frightful_four",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796886615908,
+      "tag": "0001_brave_bloodstrike",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796887101617,
+      "tag": "0002_unique_hellcat",
+      "breakpoints": true
     }
   ]
 }

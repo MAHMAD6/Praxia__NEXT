@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { LateBadge, ProjectStatusBadge, SeverityBadge } from "@/components/shared/badges";
 import { Card, EmptyState, Page, PageHeader, ProgressBar, Stat } from "@/components/shared/page";
+import { can } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
 import { getDashboard } from "@/lib/data";
 import { formatDate, PROJECT_TYPE_LABEL, today } from "@/lib/labels";
 import { buttonVariants } from "@/lib/ui/styles";
@@ -15,7 +17,7 @@ function daysBetween(from: string, to: string): number {
 }
 
 export default async function DashboardPage() {
-  const data = await getDashboard();
+  const [data, user] = await Promise.all([getDashboard(), requireUser()]);
   const now = today();
 
   if (data.projects.length === 0) {
@@ -26,9 +28,11 @@ export default async function DashboardPage() {
           icon={<FolderPlus />}
           title="No projects yet"
           action={
-            <Link href="/projects/new" className={buttonVariants()}>
-              Create a project
-            </Link>
+            can(user.role, "project.manage") ? (
+              <Link href="/projects/new" className={buttonVariants()}>
+                Create a project
+              </Link>
+            ) : null
           }
         >
           Create a rooftop or ground-mounted project to get its standard plan of tasks and
@@ -48,7 +52,7 @@ export default async function DashboardPage() {
         title="Dashboard"
         description={`Portfolio on ${formatDate(now)}`}
         actions={
-          data.pendingReviews > 0 ? (
+          data.pendingReviews > 0 && can(user.role, "update.review") ? (
             <Link href="/review" className={buttonVariants()}>
               <Inbox aria-hidden className="block-4 inline-4" />
               Review {data.pendingReviews} suggestion{data.pendingReviews === 1 ? "" : "s"}
@@ -88,6 +92,8 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card
+          className="dash-in"
+          style={{ "--stagger": 4 } as React.CSSProperties}
           title="Late tasks"
           action={<span className="text-sm text-ink-muted tabular">{data.late.length}</span>}
         >
@@ -121,6 +127,8 @@ export default async function DashboardPage() {
         </Card>
 
         <Card
+          className="dash-in"
+          style={{ "--stagger": 5 } as React.CSSProperties}
           title="Upcoming milestones"
           action={<span className="text-sm text-ink-muted">Next 30 days</span>}
         >
@@ -153,6 +161,8 @@ export default async function DashboardPage() {
       </div>
 
       <Card
+          className="dash-in"
+          style={{ "--stagger": 6 } as React.CSSProperties}
         title="Project progress"
         action={
           <Link href="/projects" className="text-sm font-medium text-brand">
@@ -193,6 +203,8 @@ export default async function DashboardPage() {
 
       {data.openIssues.length > 0 ? (
         <Card
+          className="dash-in"
+          style={{ "--stagger": 7 } as React.CSSProperties}
           title="Top open issues"
           action={
             <Link href="/issues" className="text-sm font-medium text-brand">

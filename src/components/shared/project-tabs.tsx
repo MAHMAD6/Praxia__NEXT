@@ -31,10 +31,11 @@ export function ProjectTabs({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mbe-px flex items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-150 control-height",
+                  "relative flex items-center gap-2 px-3 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-150 control-height",
+                  "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand after:transition-transform after:duration-300 after:ease-standard",
                   active
-                    ? "border-brand font-semibold text-brand"
-                    : "border-transparent text-ink-muted hover:text-ink",
+                    ? "font-semibold text-brand after:scale-x-100"
+                    : "text-ink-muted after:scale-x-0 hover:text-ink hover:after:scale-x-50",
                 )}
               >
                 {tab.label}

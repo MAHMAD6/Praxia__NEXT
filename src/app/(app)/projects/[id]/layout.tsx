@@ -8,6 +8,9 @@ import { Page } from "@/components/shared/page";
 import { ProjectTabs } from "@/components/shared/project-tabs";
 import { Badge } from "@/components/ui/badge";
 import { setArchived } from "@/lib/actions";
+import { can } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
+
 import { getProject, getProjectSummary } from "@/lib/data";
 import { PROJECT_TYPE_LABEL } from "@/lib/labels";
 import { buttonVariants } from "@/lib/ui/styles";
@@ -22,8 +25,9 @@ export async function generateMetadata({
 
 export default async function ProjectLayout({ params, children }: LayoutProps<"/projects/[id]">) {
   const { id } = await params;
-  const project = await getProjectSummary(id);
+  const [project, user] = await Promise.all([getProjectSummary(id), requireUser()]);
   if (!project) notFound();
+  const manage = can(user.role, "project.manage");
   const archive = setArchived.bind(null, project.id, !project.archivedAt);
 
   return (
@@ -49,6 +53,7 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
             ) : null}
           </div>
         </div>
+        {manage ? (
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/projects/${project.id}/edit`}
@@ -73,6 +78,7 @@ export default async function ProjectLayout({ params, children }: LayoutProps<"/
             </button>
           </form>
         </div>
+        ) : null}
       </div>
       <ProjectTabs
         id={project.id}

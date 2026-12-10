@@ -7,6 +7,8 @@ import { EmptyState, Page, PageHeader, ProgressBar } from "@/components/shared/p
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { projectStatus, projectType, type ProjectStatus, type ProjectType } from "@/db/schema";
+import { can } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
 import { listProjects } from "@/lib/data";
 import { formatDate, PROJECT_STATUS_LABEL, PROJECT_TYPE_LABEL } from "@/lib/labels";
 import { buttonVariants, chipVariants } from "@/lib/ui/styles";
@@ -25,6 +27,8 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   const type = pick<ProjectType>(sp.type, projectType.enumValues);
   const status = pick<ProjectStatus>(sp.status, projectStatus.enumValues);
   const archived = sp.archived === "1";
+  const user = await requireUser();
+  const manage = can(user.role, "project.manage");
   const rows = await listProjects({ q: q || undefined, type, status, archived });
 
   const href = (next: Record<string, string | undefined>) => {
@@ -47,10 +51,12 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
       <PageHeader
         title={archived ? "Archived projects" : "Projects"}
         actions={
-          <Link href="/projects/new" className={buttonVariants()}>
-            <FolderPlus aria-hidden className="block-4 inline-4" />
-            New project
-          </Link>
+          manage ? (
+            <Link href="/projects/new" className={buttonVariants()}>
+              <FolderPlus aria-hidden className="block-4 inline-4" />
+              New project
+            </Link>
+          ) : null
         }
       />
 
@@ -136,7 +142,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
               >
                 Clear filters
               </Link>
-            ) : archived ? null : (
+            ) : archived || !manage ? null : (
               <Link href="/projects/new" className={buttonVariants()}>
                 Create a project
               </Link>
@@ -155,7 +161,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
             >
               <Link
                 href={`/projects/${p.id}`}
-                className="flex flex-col gap-4 rounded-card bg-surface p-4 text-ink no-underline shadow-card transition-shadow duration-150 block-full hover:shadow-card-hover md:p-5"
+                className="flex flex-col gap-4 rounded-card bg-surface p-4 text-ink no-underline shadow-card lift block-full md:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-col gap-0.5 min-inline-0">

@@ -7,6 +7,8 @@
  */
 
 @custom-variant current (&[aria-current="page"]);
+/* The public site header once the page has scrolled (SiteHeader sets data-scrolled). */
+@custom-variant scrolled ([data-site-header][data-scrolled] &);
 @custom-variant hover-device (@media (hover: hover) and (pointer: fine));
 
 @theme {
@@ -107,6 +109,92 @@
   @keyframes bar-grow-x {
     from {
       transform: scaleX(0);
+    }
+  }
+
+  /* Page and hero entrances (from Khitta's home reveal). */
+  --animate-page-in: page-in 520ms var(--ease-out-expo) both;
+  --animate-hero-eyebrow: hero-rise 800ms var(--ease-out-expo) 120ms both;
+  --animate-hero-line-1: hero-line 1100ms var(--ease-out-expo) 180ms both;
+  --animate-hero-line-2: hero-line 1100ms var(--ease-out-expo) 280ms both;
+  --animate-hero-search: hero-rise 1000ms var(--ease-out-expo) 420ms both;
+  --animate-hero-visual: hero-visual 1400ms var(--ease-out-expo) 360ms both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-live-pulse: live-pulse 2.4s var(--ease-out-expo) 1.2s infinite;
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+  }
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+  @keyframes hero-line {
+    from {
+      translate: 0 105%;
+    }
+  }
+  @keyframes hero-visual {
+    from {
+      opacity: 0;
+      translate: 0 3rem;
+      scale: 0.94;
+      rotate: -2deg;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -0.5rem;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes live-pulse {
+    from {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+  @keyframes view-rise {
+    from {
+      opacity: 0;
+      translate: 0 2.5rem;
+    }
+  }
+  @keyframes view-expand {
+    from {
+      opacity: 0;
+      scale: 0.92;
+      translate: 0 1.5rem;
+    }
+  }
+  @keyframes word-brighten {
+    from {
+      opacity: 0.15;
+    }
+  }
+  @keyframes rule-draw {
+    from {
+      scale: 0 1;
     }
   }
 
@@ -431,4 +519,126 @@
 @utility font-condensed {
   font-family: var(--font-display);
   letter-spacing: -0.01em;
+}
+
+/*
+ * Scroll-linked reveals (Khitta home): a section names its view timeline (`view-scope`); inside it
+ * `rise-in-view` lifts content in, staggered by `--stagger`; `word-in-view` brightens the `--w`th
+ * word; `rule-in-view` draws a rule. `expand-in-view` uses the element's own timeline. Reduced
+ * motion and browsers without view timelines show everything at rest.
+ */
+@utility view-scope {
+  view-timeline-name: --section;
+}
+
+@utility expand-in-view {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: view-expand linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@utility rise-in-view {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: view-rise linear both;
+      animation-timeline: --section;
+      animation-range: entry calc(var(--stagger, 0) * 12%) entry calc(55% + var(--stagger, 0) * 12%);
+    }
+  }
+}
+
+@utility word-in-view {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: word-brighten linear both;
+      animation-timeline: --section;
+      animation-range: entry calc(25% + var(--w, 0) * var(--step, 4%)) entry
+        calc(35% + var(--w, 0) * var(--step, 4%));
+    }
+  }
+}
+
+@utility rule-in-view {
+  transform-origin: 0 50%;
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: rule-draw linear both;
+      animation-timeline: --section;
+      animation-range: entry calc(45% + var(--stagger, 0) * 10%) entry
+        calc(70% + var(--stagger, 0) * 10%);
+    }
+  }
+}
+
+/* The public header: full width at the top, a narrower frosted pill once scrolled. */
+@utility transition-header {
+  transition-property:
+    max-inline-size, border-radius, background-color, box-shadow, padding, backdrop-filter,
+    transform, translate;
+  transition-timing-function: var(--ease-standard);
+  transition-duration: 650ms;
+}
+
+/* A faint survey grid behind heroes, fading out toward the edges. */
+@utility hero-grid {
+  background-image:
+    linear-gradient(to right, var(--color-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-hairline) 1px, transparent 1px);
+  background-size: 2.5rem 2.5rem;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
+}
+
+/* Skeleton shimmer for loading states. */
+@utility shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-neutral-tint) 25%,
+    var(--color-hairline) 50%,
+    var(--color-neutral-tint) 75%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* A card that lifts under the pointer. */
+@utility lift {
+  transition:
+    translate 220ms var(--ease-standard),
+    box-shadow 220ms var(--ease-standard);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      translate: 0 -0.2rem;
+      box-shadow: var(--shadow-card-hover);
+    }
+  }
+}
+
+/* The live end point of a chart: a soft ring that breathes out and fades. */
+@utility live-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: var(--animate-live-pulse);
+}
+@utility transition-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms var(--ease-standard),
+    opacity 220ms var(--ease-standard),
+    visibility 220ms var(--ease-standard);
+  &[data-expanded="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+  }
+  & > * {
+    min-block-size: 0;
+    overflow: hidden;
+  }
 }

@@ -12,6 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { can } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
 import { getTasks } from "@/lib/data";
 import { formatDate, isLate, today } from "@/lib/labels";
 import { PHASES } from "@/lib/templates";
@@ -22,7 +24,8 @@ export const metadata: Metadata = { title: "Tasks" };
 
 export default async function TasksPage({ params }: PageProps<"/projects/[id]/tasks">) {
   const { id } = await params;
-  const tasks = await getTasks(id);
+  const [tasks, user] = await Promise.all([getTasks(id), requireUser()]);
+  const manage = can(user.role, "task.manage");
   const now = today();
   const phases = [...new Set([...PHASES, ...tasks.map((t) => t.phase)])].filter((p) =>
     tasks.some((t) => t.phase === p),
@@ -32,7 +35,7 @@ export default async function TasksPage({ params }: PageProps<"/projects/[id]/ta
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-ink-muted">
-          {tasks.length} tasks and milestones. Select a task to change its dates, owner or status.
+          {tasks.length} tasks and milestones. {manage ? "Select a task to change its dates, owner or status." : "Read-only for your role."}
         </p>
         <div className="flex flex-wrap gap-2">
           <a
@@ -43,10 +46,12 @@ export default async function TasksPage({ params }: PageProps<"/projects/[id]/ta
             <Download aria-hidden className="block-4 inline-4" />
             Export CSV
           </a>
-          <Link href={`/projects/${id}/tasks/new`} className={buttonVariants()}>
-            <Plus aria-hidden className="block-4 inline-4" />
-            Add task
-          </Link>
+          {manage ? (
+            <Link href={`/projects/${id}/tasks/new`} className={buttonVariants()}>
+              <Plus aria-hidden className="block-4 inline-4" />
+              Add task
+            </Link>
+          ) : null}
         </div>
       </div>
 

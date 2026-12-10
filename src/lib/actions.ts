@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { getDb } from "@/db";
 import {
+  contactRequests,
   issues,
   issueSeverity,
   issueStatus,
@@ -22,7 +23,16 @@ import {
   type TaskStatus,
 } from "@/db/schema";
 import { analyzeUpdate } from "@/lib/ai";
-import { createSession, destroySession, requireUser } from "@/lib/auth/session";
+import { DEMO_USERS, demoEnabled, ensureDemoUsers } from "@/lib/auth/demo";
+import type { Permission } from "@/lib/auth/roles";
+import { can } from "@/lib/auth/roles";
+import {
+  createSession,
+  destroySession,
+  requirePermission,
+  requireUser,
+  type SessionUser,
+} from "@/lib/auth/session";
 import { env } from "@/lib/config/env";
 import { getProject, getTasks } from "@/lib/data";
 import { saveFile } from "@/lib/storage";
@@ -65,6 +75,12 @@ function formObject(formData: FormData): Record<string, string> {
   return out;
 }
 
+/** A form-state error when the signed-in user lacks `permission`, else null. */
+async function deny(permission: Permission): Promise<FormState | null> {
+  const user: SessionUser = await requireUser();
+  return can(user.role, permission) ? null : { error: "Your role cannot make this change." };
+}
+
 /* ---------------------------------------------------------------- auth */
 
 export async function login(_: FormState, formData: FormData): Promise<FormState> {
@@ -84,13 +100,27 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
       passwordHash: await bcrypt.hash(env.ADMIN_PASSWORD, 12),
     });
   }
+  await ensureDemoUsers();
   const [user] = await db.select().from(users).where(eq(users.email, email));
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     return { error: "Email or password is not correct." };
   }
-  await createSession({ id: user.id, name: user.name, email: user.email });
+  await createSession({ id: user.id, name: user.name, email: user.email, role: user.role });
   const next = String(formData.get("next") ?? "");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+}
+
+/** One-click sign-in as a demo account (only while demo accounts are on). */
+export async function demoLogin(formData: FormData): Promise<void> {
+  if (!demoEnabled()) redirect("/login");
+  await ensureDemoUsers();
+  const email = String(formData.get("email") ?? "");
+  if (!DEMO_USERS.some((u) => u.email === email)) redirect("/login");
+  const db = await getDb();
+  const [user] = await db.select().from(users).where(eq(users.email, email));
+  if (!user?.isDemo) redirect("/login");
+  await createSession({ id: user.id, name: user.name, email: user.email, role: user.role });
+  redirect("/dashboard");
 }
 
 export async function logout(): Promise<void> {
@@ -125,7 +155,8 @@ const projectSchema = z
   });
 
 export async function createProject(_: FormState, formData: FormData): Promise<FormState> {
-  await requireUser();
+  const denied = await deny("project.manage");
+  if (denied) return denied;
   const parsed = projectSchema.safeParse(formObject(formData));
   if (!parsed.success) return fieldErrors(parsed.error);
   const data = parsed.data;
@@ -172,7 +203,8 @@ export async function updateProject(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireUser();
+  const denied = await deny("project.manage");
+  if (denied) return denied;
   const parsed = projectSchema.safeParse(formObject(formData));
   if (!parsed.success) return fieldErrors(parsed.error);
   const db = await getDb();
@@ -182,7 +214,7 @@ export async function updateProject(
 }
 
 export async function setArchived(id: string, archived: boolean): Promise<void> {
-  await requireUser();
+  await requirePermission("project.manage");
   const db = await getDb();
   await db
     .update(projects)
@@ -225,7 +257,8 @@ export async function saveTask(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireUser();
+  const denied = await deny("task.manage");
+  if (denied) return denied;
   const parsed = taskSchema.safeParse(formObject(formData));
   if (!parsed.success) return fieldErrors(parsed.error);
   const db = await getDb();
@@ -246,7 +279,7 @@ export async function saveTask(
 }
 
 export async function deleteTask(projectId: string, taskId: string): Promise<void> {
-  await requireUser();
+  await requirePermission("task.manage");
   const db = await getDb();
   await db.delete(tasks).where(and(eq(tasks.id, taskId), eq(tasks.projectId, projectId)));
   await touchProject(projectId);
@@ -275,6 +308,7 @@ export async function submitUpdate(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
+  if (!can(user.role, "update.submit")) return { error: "Your role cannot send updates." };
   const project = await getProject(projectId);
   if (!project) return { error: "Project not found." };
   if (project.archivedAt) return { error: "This project is archived. Restore it to add updates." };
@@ -382,7 +416,7 @@ export async function submitUpdate(
 
 /** Approve (optionally with amended values) or reject one suggestion. */
 export async function decideSuggestion(formData: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requirePermission("update.review");
   const id = String(formData.get("id") ?? "");
   const verdict = formData.get("decision") === "approved" ? "approved" : "rejected";
   const db = await getDb();
@@ -464,7 +498,8 @@ export async function saveIssue(
   _: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireUser();
+  const denied = await deny("issue.manage");
+  if (denied) return denied;
   const parsed = issueSchema.safeParse(formObject(formData));
   if (!parsed.success) return fieldErrors(parsed.error);
   const db = await getDb();
@@ -485,4 +520,24 @@ export async function saveIssue(
   }
   await touchProject(projectId);
   redirect(`/projects/${projectId}/issues`);
+}
+
+/* ------------------------------------------------------- public contact */
+
+const contactSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(120),
+  email: z.string().trim().email("Enter a valid email").max(200),
+  company: optionalText,
+  message: z.string().trim().min(10, "Tell us a little more (10 characters or more)").max(4000),
+});
+
+/** Stores a demo request from the public contact page. No sign-in needed. */
+export async function submitContact(_: FormState, formData: FormData): Promise<FormState> {
+  // Bots fill the hidden field; people never see it.
+  if (String(formData.get("website") ?? "") !== "") return { ok: "Thanks, we will be in touch.", at: Date.now() };
+  const parsed = contactSchema.safeParse(formObject(formData));
+  if (!parsed.success) return fieldErrors(parsed.error);
+  const db = await getDb();
+  await db.insert(contactRequests).values(parsed.data);
+  return { ok: "Thanks, we will be in touch within one working day.", at: Date.now() };
 }

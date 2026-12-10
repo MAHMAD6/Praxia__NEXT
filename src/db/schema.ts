@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+export const userRole = pgEnum("user_role", ["admin", "director", "manager", "engineer", "viewer"]);
 export const projectType = pgEnum("project_type", ["rooftop", "ground_mounted"]);
 export const projectStatus = pgEnum("project_status", ["draft", "active", "on_hold", "completed"]);
 export const taskStatus = pgEnum("task_status", ["not_started", "in_progress", "blocked", "done"]);
@@ -39,6 +40,9 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  role: userRole("role").notNull().default("admin"),
+  /** Demo accounts can be signed into from the sign-in page when DEMO_ACCOUNTS is on. */
+  isDemo: boolean("is_demo").notNull().default(false),
   ...timestamps,
 });
 
@@ -167,6 +171,16 @@ export const issues = pgTable(
   (t) => [index("issues_project_idx").on(t.projectId)],
 );
 
+/** Demo requests sent from the public contact page. */
+export const contactRequests = pgTable("contact_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  company: text("company"),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const projectsRelations = relations(projects, ({ many }) => ({
   tasks: many(tasks),
   updates: many(updates),
@@ -188,6 +202,7 @@ export const issuesRelations = relations(issues, ({ one }) => ({
   task: one(tasks, { fields: [issues.taskId], references: [tasks.id] }),
 }));
 
+export type UserRole = (typeof userRole.enumValues)[number];
 export type Project = typeof projects.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type Update = typeof updates.$inferSelect;
