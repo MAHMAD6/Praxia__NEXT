@@ -1,0 +1,434 @@
+@import "tailwindcss";
+
+/*
+ * PRAXIA design tokens, taken from Khitta's "Kashi" palette (Khitta DESIGN.md): warm ground,
+ * ink text, one Lapis blue action colour, semantic status tints. Tailwind's default colour,
+ * radius, shadow and type scales are cleared so only these tokens can be used.
+ */
+
+@custom-variant current (&[aria-current="page"]);
+@custom-variant hover-device (@media (hover: hover) and (pointer: fine));
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-ground: #f6f5f1;
+  --color-surface: #ffffff;
+  --color-ink: #141b2d;
+  --color-ink-muted: #4a5368;
+  --color-brand: #2062fa;
+  --color-brand-strong: #1a4fd0;
+  --color-brand-tint: #f0f4ff;
+  --color-verified: #146b43;
+  --color-verified-tint: #e2f1e8;
+  --color-warning: #8a4b00;
+  --color-warning-tint: #fbefd5;
+  --color-danger: #b42318;
+  --color-danger-tint: #fbe9e7;
+  --color-control: #7b8190;
+  --color-neutral-tint: #ecedf1;
+  --color-field-gray: #f2f2f2;
+  --color-hairline: #e3e1da;
+  --color-accent: #f2cf1d;
+  --color-on-accent: #141b2d;
+  --color-accent-text: #665500;
+  --color-accent-tint: #fdf6d3;
+  /* shadcn-compatible aliases mapped onto the palette. */
+  --color-background: var(--color-ground);
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-ink-muted);
+  --color-primary: var(--color-brand);
+  --color-primary-foreground: var(--color-surface);
+  --color-destructive: var(--color-danger);
+  --color-border: var(--color-hairline);
+  --color-input: var(--color-control);
+  --color-ring: var(--color-brand);
+
+  /* Type families (next/font variables set in the root layout). */
+  --font-*: initial;
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: 12 14 16 18 20 24 30 38 48, display sizes fluid. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem);
+  --text-3xl--line-height: 1.15;
+  --text-4xl: clamp(1.875rem, 1.4rem + 1.8vw, 2.375rem);
+  --text-4xl--line-height: 1.15;
+  --text-5xl: clamp(2.375rem, 1.8rem + 2.4vw, 3rem);
+  --text-5xl--line-height: 1.15;
+
+  /* Radius: plates 4, chips and controls 10, cards and sheets 16. */
+  --radius-*: initial;
+  --radius-plate: 4px;
+  --radius-field: 6px;
+  --radius-control: 12px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  /* The scrolled home bar: half its 56px height, so it reads as a pill and still eases. */
+  --radius-pill: 28px;
+  --radius-full: 9999px;
+
+  /* Elevation: one ink-tinted level, floating layers only. */
+  --shadow-*: initial;
+  /* Control shadows (after NanoLink): a hairline lift under buttons, fields and chips. */
+  --shadow-xs: 0 1px 2px rgb(20 27 45 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(20 27 45 / 0.1), 0 1px 2px -1px rgb(20 27 45 / 0.1);
+  --shadow-float: 0 8px 24px rgb(20 27 45 / 0.12);
+  --shadow-card: 0 1px 2px rgb(20 27 45 / 0.06), 0 2px 8px -2px rgb(20 27 45 / 0.07);
+  --shadow-card-hover: 0 12px 28px -10px rgb(20 27 45 / 0.2), 0 2px 6px rgb(20 27 45 / 0.06);
+
+  /* Motion: duration-150 to duration-220 with this easing. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-expand: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dash-in: dash-in 700ms var(--ease-out-expo) both;
+  --animate-bar-grow-x: bar-grow-x 900ms var(--ease-out-expo) both;
+  @keyframes dash-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.985);
+    }
+  }
+  @keyframes bar-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* Layout. */
+  --container-page: 80rem;
+  --container-prose: 70ch;
+  --spacing-touch: 2.75rem;
+  --spacing-header: 4rem;
+  --spacing-bar: 3.5rem;
+  --spacing-sidebar: 16rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-block-start: calc(var(--spacing-header) + 1rem);
+    scroll-padding-block-end: calc(var(--spacing-bar) + env(safe-area-inset-bottom));
+  }
+
+  /*
+   * Pointer cursor: everything that acts on a click shows the hand, everything
+   * else keeps the arrow (text keeps the I-beam). Disabled controls show
+   * not-allowed. Tailwind's preflight leaves buttons on the arrow.
+   */
+  :is(
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    label:has(> input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="range"],
+      [type="color"],
+      [type="submit"],
+      [type="button"]
+    ),
+    [role="button"],
+    [role="tab"],
+    [role="link"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="combobox"]:not(input)
+  ):not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :is(button, select, input, [role="button"], [role="option"], [role="menuitem"]):is(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+    cursor: not-allowed;
+  }
+
+  /*
+   * Custom scrollbars across the project: thin, discreet, matching the Kashi
+   * palette. Transparent track so the thumb floats cleanly over ground,
+   * surface, sheets and dialogs. Control-tone thumb at rest (satisfying 3:1
+   * non-text contrast), darkening to ink-muted on hover and ink when dragged.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-control) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-control);
+    border-radius: var(--radius-full);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-ink-muted);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--color-ink);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: var(--text-base);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  /* Text fields show focus with their own Lapis edge (inputClass, or the wrapper's
+     focus-within edge), never a second ring floating around them. */
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"],
+      [type="color"]
+    ),
+    textarea,
+    [contenteditable="true"],
+    [contenteditable=""]
+  ):focus-visible {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  /* The modal backdrop: an Ink tint on the light theme, a deep black dim on the dark one, so
+     the sheet always stands clear of the page behind it. */
+  :root {
+    --scrim: rgb(20 27 45 / 0.4);
+  }
+  dialog::backdrop {
+    background: var(--scrim, rgb(20 27 45 / 0.4));
+  }
+
+  /* An open sheet (components/ui/sheet.tsx) holds the page still behind it. */
+  html:has(dialog[data-sheet][open]) {
+    overflow: hidden;
+  }
+}
+/* Bottom sheets on phones: at most the screen less a 2.5rem strip of page above. */
+@utility max-block-sheet {
+  max-block-size: calc(100dvh - 2.5rem);
+}
+@utility block-sheet {
+  block-size: calc(100dvh - 2.5rem);
+}
+
+/* Bottom padding that clears the home indicator, never less than 1rem. */
+/* Top padding that clears a phone's notch (the filter row over the full-screen map). */
+@utility pbs-safe {
+  padding-block-start: max(0.75rem, env(safe-area-inset-top));
+}
+
+@utility pbe-safe {
+  padding-block-end: max(1rem, env(safe-area-inset-bottom));
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+/*
+ * Long lists (inbox chat rows, chat messages): the browser skips layout and paint for rows
+ * off screen and remembers each row's size once drawn, so scrolling stays smooth.
+ */
+@utility content-auto {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 4.5rem;
+}
+
+/* An empty workspace or admin page: the rest of the screen under the header and page title. */
+@utility min-block-empty {
+  min-block-size: max(18rem, calc(100dvh - 20rem));
+}
+
+/*
+ * The workspace sidebar opening and closing: the width moves on the soft-start, long-settle
+ * curve, and its words fade (`transition-fade`, opacity and visibility) so nothing reflows.
+ */
+@utility transition-sidebar {
+  transition-property: inline-size;
+  transition-timing-function: var(--ease-expand);
+  transition-duration: 480ms;
+}
+
+@utility transition-fade {
+  transition-property: opacity, visibility;
+  transition-timing-function: var(--ease-standard);
+  transition-duration: 220ms;
+}
+
+@utility transition-pane {
+  transition-property: inline-size, translate, opacity;
+  transition-timing-function: var(--ease-standard);
+  transition-duration: 320ms;
+}
+/* Dashboard cards and bars enter one after another, `--stagger` (0, 1, 2 ...) steps apart. */
+@utility dash-in {
+  animation: var(--animate-dash-in);
+  animation-delay: calc(var(--stagger, 0) * 70ms);
+}
+/* Horizontal bars grow from the start edge (legend share bars, the pipeline funnel). */
+@utility bar-grow-x {
+  transform-origin: left;
+  animation: var(--animate-bar-grow-x);
+  animation-delay: calc(250ms + var(--stagger, 0) * 110ms);
+  [dir="rtl"] & {
+    transform-origin: right;
+  }
+}
+/* Control heights, as in NanoLink. Touch screens keep the 44px target; with a mouse or
+   trackpad buttons and chips are 36px, small buttons 32px, large buttons and fields 40px. */
+@utility control-height {
+  min-block-size: 2.75rem;
+  @media (hover: hover) and (pointer: fine) {
+    min-block-size: 2.5rem;
+  }
+}
+/*
+ * The sliding thumb of the three-way theme switch: one third of the track, moved to the chosen
+ * option (`--slot`, 0 to 2) on the standard ease; a logical inset, so it mirrors right to left.
+ */
+@utility segment-thumb {
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-start: calc(0.25rem + var(--slot, 0) * (100% - 0.5rem) / 3);
+  inline-size: calc((100% - 0.5rem) / 3);
+  transition: inset-inline-start 220ms var(--ease-standard);
+}
+
+@utility control-height-sm {
+  min-block-size: 2.75rem;
+  @media (hover: hover) and (pointer: fine) {
+    min-block-size: 2.25rem;
+  }
+}
+@utility control-height-lg {
+  min-block-size: 2.75rem;
+  @media (hover: hover) and (pointer: fine) {
+    min-block-size: 2.75rem;
+  }
+}
+@utility field-height {
+  min-block-size: 2.75rem;
+  @media (hover: hover) and (pointer: fine) {
+    min-block-size: 2.5rem;
+  }
+}
+@utility control-square {
+  block-size: 2.75rem;
+  inline-size: 2.75rem;
+  @media (hover: hover) and (pointer: fine) {
+    block-size: 2.5rem;
+    inline-size: 2.5rem;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Sign-in fields stay gray when the browser autofills them (Chrome paints autofill blue). */
+@utility autofill-gray {
+  &:autofill {
+    box-shadow: inset 0 0 0 100vmax var(--color-field-gray);
+    -webkit-text-fill-color: var(--color-ink);
+    caret-color: var(--color-ink);
+  }
+  &:autofill:focus {
+    box-shadow: inset 0 0 0 100vmax var(--color-surface);
+  }
+}
+
+@utility focus-ring-inverse {
+  &:focus-visible {
+    outline-color: var(--color-surface);
+  }
+}
+
+/* Figures in the display face, tightened like the headings. */
+@utility font-condensed {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
