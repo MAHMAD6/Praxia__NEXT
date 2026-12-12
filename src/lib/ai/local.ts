@@ -2,6 +2,7 @@ import "server-only";
 
 import type { TaskStatus } from "@/db/schema";
 
+import { imageText } from "./ocr";
 import { pdfText } from "./pdf";
 import type { AiInput, AiProvider, AiResult, AiSuggestion } from "./types";
 
@@ -44,18 +45,20 @@ function keywords(name: string): string[] {
 
 /**
  * Stand-in used when no OpenAI key is set, so the review flow can be tried locally. It reads the
- * PDF text layer and matches sentences to task names by keywords. Images need the real provider.
+ * PDF text layer or reads images with local OCR, then matches sentences to task names by keywords.
  */
 export const localProvider: AiProvider = {
   name: "local-keyword-matcher",
   async analyze(input: AiInput): Promise<AiResult> {
     let extractedText: string | null = null;
     if (input.file) {
-      if (input.file.mime !== "application/pdf") {
-        throw new Error("Reading images needs an OpenAI API key (OPENAI_API_KEY).");
+      if (input.file.mime === "application/pdf") {
+        extractedText = await pdfText(input.file.data);
+        if (!extractedText) throw new Error("This PDF has no typed text layer to read.");
+      } else {
+        extractedText = await imageText(input.file.data);
+        if (!extractedText) throw new Error("No typed text could be read from this image.");
       }
-      extractedText = await pdfText(input.file.data);
-      if (!extractedText) throw new Error("This PDF has no typed text layer to read.");
     }
     const body = [input.text, extractedText].filter(Boolean).join("\n");
     const sentences = body
@@ -109,8 +112,8 @@ export const localProvider: AiProvider = {
       extractedText,
       summary:
         suggestions.length > 0
-          ? `Matched ${suggestions.length} task${suggestions.length === 1 ? "" : "s"} by keywords (local stand-in, no AI key set).`
-          : "No task could be matched (local stand-in, no AI key set).",
+          ? `Matched ${suggestions.length} task${suggestions.length === 1 ? "" : "s"} by keywords (offline reader).`
+          : "No task could be matched (offline reader).",
       suggestions,
     };
   },

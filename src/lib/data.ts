@@ -255,7 +255,21 @@ export async function getDashboard() {
       t.isMilestone && t.status !== "done" && t.dueDate && t.dueDate >= now && t.dueDate <= horizon,
   );
   const openIssues = await listIssues({ openOnly: true });
+
+  // Chart data: tasks by status, planned vs actual per live project, open issues by severity.
+  const statusCounts = { not_started: 0, in_progress: 0, blocked: 0, done: 0 };
+  for (const t of all) statusCounts[t.status] += 1;
+  const byProject = live.map((p) => {
+    const own = all.filter((t) => t.projectId === p.id);
+    const total = own.reduce((sum, t) => sum + t.weight, 0) || 1;
+    const due = own.filter((t) => t.dueDate && t.dueDate <= now).reduce((sum, t) => sum + t.weight, 0);
+    return { code: p.code, name: p.name, actual: p.progress, planned: Math.round((due / total) * 100) };
+  });
+  const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const i of openIssues) severityCounts[i.severity] += 1;
+
   return {
+    charts: { statusCounts, byProject, severityCounts },
     projects: projectRows,
     activeCount: projectRows.filter((p) => p.status === "active").length,
     avgProgress: live.length

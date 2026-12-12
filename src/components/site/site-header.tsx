@@ -66,8 +66,8 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
     >
       <div
         className={cn(
-          "mx-auto flex items-center gap-4 rounded-card px-3 transition-header block-14 max-inline-page md:gap-8 md:px-5",
-          "scrolled:-translate-y-1 scrolled:rounded-pill scrolled:bg-surface/75 scrolled:shadow-float scrolled:backdrop-blur-xl md:scrolled:max-inline-4xl",
+          "mx-auto flex items-center gap-4 rounded-card bg-ground/60 px-3 backdrop-blur-md transition-header block-14 max-inline-page md:gap-8 md:px-5",
+          "scrolled:-translate-y-1 scrolled:rounded-pill scrolled:bg-surface/75 scrolled:shadow-float scrolled:backdrop-blur-2xl md:scrolled:max-inline-4xl",
         )}
       >
         <Link

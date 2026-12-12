@@ -25,7 +25,7 @@ One Next.js app serves both the interface and the backend (server components, se
 | Styling | Tailwind CSS 4 with Khitta tokens, lucide-react icons, Sonner toasts |
 | Database | PostgreSQL through Drizzle ORM. Local development uses embedded PGlite automatically |
 | Files | Amazon S3. Local development stores them in `.data/uploads` |
-| AI | OpenAI API behind one adapter (`src/lib/ai`). Without a key, a local keyword matcher stands in so the flow can be tried |
+| AI | OpenAI API behind one adapter (`src/lib/ai`). Without a key, everything still works offline: PDFs are read from their text layer, images with Tesseract OCR (English model bundled), and a keyword matcher proposes task changes |
 | Auth | One user, bcrypt password hash, signed JWT session cookie (jose) |
 
 ## Run locally
@@ -38,13 +38,13 @@ pnpm dev
 
 Open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The user is created on the first sign-in. The local database lives in `.data/pglite`. Delete that folder to start fresh.
 
-Images can only be read when `OPENAI_API_KEY` is set. Typed PDFs work with or without it.
+No API key is needed. Typed PDFs and images with clear typed text are read on the server, offline. Setting `OPENAI_API_KEY` switches to OpenAI for better matching.
 
 ## Deploy (AWS)
 
 1. Create a PostgreSQL database (RDS) and an S3 bucket.
 2. Build and push the image: `docker build -t praxia .`
-3. Run it on ECS/Fargate (port 3000) with these environment variables: `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `S3_BUCKET` and `S3_REGION`. Give the task role `s3:GetObject` and `s3:PutObject` on the bucket.
+3. Run it on ECS/Fargate (port 3000) with these environment variables: `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `S3_BUCKET` and `S3_REGION`. Give the task role `s3:GetObject` and `s3:PutObject` on the bucket. `OPENAI_API_KEY` and `OPENAI_MODEL` are optional.
 4. Migrations run on first use. To run them yourself: `pnpm db:migrate` with `DATABASE_URL` set.
 
 After changing `src/db/schema.ts`, run `pnpm db:generate` to create a new migration in `drizzle/`.

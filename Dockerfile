@@ -21,6 +21,8 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 COPY --from=build /app/drizzle ./drizzle
+# Local database, uploads and OCR cache when DATABASE_URL / S3 are not set.
+RUN mkdir -p /app/.data && chown app:app /app/.data
 USER app
 EXPOSE 3000
 CMD ["node", "server.js"]

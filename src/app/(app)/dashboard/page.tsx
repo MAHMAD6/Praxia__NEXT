@@ -2,6 +2,11 @@ import { CalendarClock, Flag, FolderPlus, Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import {
+  PlannedActualChart,
+  SeverityChart,
+  TaskStatusChart,
+} from "@/components/shared/dashboard-charts";
 import { LateBadge, ProjectStatusBadge, SeverityBadge } from "@/components/shared/badges";
 import { Card, EmptyState, Page, PageHeader, ProgressBar, Stat } from "@/components/shared/page";
 import { can } from "@/lib/auth/roles";
@@ -88,6 +93,22 @@ export default async function DashboardPage() {
           hint={`${critical} high or critical`}
           stagger={3}
         />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card
+          title="Planned vs actual"
+          className="dash-in"
+          style={{ "--stagger": 3 } as React.CSSProperties}
+        >
+          <p className="-mbs-2 text-sm text-ink-muted">
+            Planned: share of work due by today. Actual: approved progress.
+          </p>
+          <PlannedActualChart data={data.charts.byProject} />
+        </Card>
+        <Card title="Tasks by status" className="dash-in" style={{ "--stagger": 4 } as React.CSSProperties}>
+          <TaskStatusChart counts={data.charts.statusCounts} />
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -212,6 +233,7 @@ export default async function DashboardPage() {
             </Link>
           }
         >
+          <SeverityChart counts={data.charts.severityCounts} />
           <ul className="flex flex-col divide-y divide-hairline">
             {data.openIssues.slice(0, 5).map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 py-2.5">
